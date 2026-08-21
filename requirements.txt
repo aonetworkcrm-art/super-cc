@@ -1,0 +1,4 @@
+# 💳 SUPER CC — Dependencias
+# El núcleo (generador, extrapolador, validador) es 100% Python puro (stdlib).
+# Solo se necesita Flask para la interfaz web.
+flask>=3.0

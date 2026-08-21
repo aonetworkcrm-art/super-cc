@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💳 SUPER CC — Generador & Extrapolador de BINs</title>
+<style>
+:root {
+  --bg: #0b0e14;
+  --panel: #141a26;
+  --panel2: #1a2233;
+  --border: #263149;
+  --text: #e8edf7;
+  --dim: #8b97ad;
+  --accent: #6c8cff;
+  --green: #3ddc84;
+  --red: #ff5d6c;
+  --yellow: #ffd166;
+  --cardbg: linear-gradient(135deg, #1d2740, #16203a 55%, #101a30);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: "Segoe UI", system-ui, sans-serif;
+  min-height: 100vh; padding-bottom: 60px;
+}
+header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding: 18px 28px; border-bottom:1px solid var(--border);
+  background: linear-gradient(90deg, #10151f, #131a28);
+  position: sticky; top:0; z-index:10;
+}
+header h1 { font-size: 20px; letter-spacing:.5px; }
+header h1 span { color: var(--accent); }
+header .note { font-size:12px; color:var(--dim); max-width:420px; text-align:right; }
+main { max-width: 1100px; margin: 0 auto; padding: 24px 20px; }
+
+.tabs { display:flex; gap:8px; margin-bottom:22px; flex-wrap:wrap; }
+.tab {
+  padding: 10px 20px; border-radius: 10px; border:1px solid var(--border);
+  background: var(--panel); color: var(--dim); cursor:pointer; font-size:14px;
+  font-weight:600; transition: .15s;
+}
+.tab:hover { border-color: var(--accent); color: var(--text); }
+.tab.active { background: var(--accent); color:#fff; border-color: var(--accent); }
+
+.panel { display:none; }
+.panel.active { display:block; animation: fade .2s ease; }
+@keyframes fade { from { opacity:0; transform:translateY(4px);} to {opacity:1;} }
+
+.card-grid {
+  display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap:16px;
+  margin-top: 20px;
+}
+.cc {
+  background: var(--cardbg); border:1px solid var(--border); border-radius: 16px;
+  padding: 18px; position:relative; overflow:hidden; transition:.2s;
+}
+.cc::before {
+  content:""; position:absolute; top:-40px; right:-40px; width:140px; height:140px;
+  border-radius:50%; background: radial-gradient(circle, rgba(108,140,255,.18), transparent 70%);
+}
+.cc .brand { display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; }
+.cc .brand b { font-size:13px; letter-spacing:1px; text-transform:uppercase; color:var(--accent); }
+.cc .chip {
+  width:38px; height:28px; border-radius:6px; margin-bottom:12px;
+  background: linear-gradient(135deg, #e8c56a, #c9a13b);
+  position:relative;
+}
+.cc .chip::after {
+  content:""; position:absolute; inset:6px; border-radius:3px;
+  border:1px solid rgba(0,0,0,.25);
+}
+.cc .number { font-family: "Consolas", monospace; font-size:19px; letter-spacing:1.5px; margin-bottom:12px; }
+.cc .meta { display:flex; justify-content:space-between; font-size:12px; color:var(--dim); }
+.cc .meta b { display:block; color:var(--text); font-size:13px; margin-top:2px; }
+.cc .actions { display:flex; gap:8px; margin-top:14px; }
+.cc .copy {
+  flex:1; padding:8px; border-radius:8px; border:1px solid var(--border);
+  background: var(--panel2); color:var(--text); cursor:pointer; font-size:13px; font-weight:600;
+  transition:.15s;
+}
+.cc .copy:hover { border-color: var(--green); color: var(--green); }
+.cc .detail {
+  margin-top:10px; padding:10px; border-radius:8px; background:rgba(0,0,0,.25);
+  font-size:12px; color:var(--dim); line-height:1.7; display:none;
+}
+.cc .detail.open { display:block; }
+.cc .luhn { position:absolute; top:14px; right:14px; font-size:11px; color:var(--green); font-weight:700; }
+
+.form-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px,1fr)); gap:12px; }
+.field label { display:block; font-size:12px; color:var(--dim); margin-bottom:6px; font-weight:600; }
+.field input, .field select {
+  width:100%; padding:10px 12px; border-radius:9px; border:1px solid var(--border);
+  background: var(--panel2); color: var(--text); font-size:14px; outline:none;
+}
+.field input:focus, .field select:focus { border-color: var(--accent); }
+button.run {
+  margin-top:16px; padding: 13px 28px; border:none; border-radius:10px;
+  background: linear-gradient(135deg, var(--accent), #4f6bff); color:#fff;
+  font-size:15px; font-weight:700; cursor:pointer; transition:.15s; width:100%;
+}
+button.run:hover { filter: brightness(1.12); }
+button.run:disabled { opacity:.5; cursor:wait; }
+
+.result-bar {
+  margin-top:16px; padding:12px 16px; border-radius:10px; font-size:14px; display:none;
+}
+.result-bar.ok { display:block; background: rgba(61,220,132,.1); border:1px solid rgba(61,220,132,.4); color:var(--green); }
+.result-bar.err { display:block; background: rgba(255,93,108,.1); border:1px solid rgba(255,93,108,.4); color:var(--red); }
+.result-bar.warn { display:block; background: rgba(255,209,102,.1); border:1px solid rgba(255,209,102,.4); color:var(--yellow); }
+
+.table-wrap { overflow-x:auto; margin-top:16px; border-radius:10px; border:1px solid var(--border); }
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th, td { padding:10px 14px; text-align:left; border-bottom:1px solid var(--border); }
+th { background: var(--panel); color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:.5px; }
+tr:hover td { background: rgba(108,140,255,.05); }
+
+.empty { text-align:center; color:var(--dim); padding:40px 0; font-size:14px; }
+.valid-ok { color: var(--green); font-weight:700; }
+.valid-bad { color: var(--red); font-weight:700; }
+.badge {
+  display:inline-block; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:700;
+}
+.badge.credit { background:rgba(108,140,255,.15); color:var(--accent); }
+.badge.debit { background:rgba(61,220,132,.15); color:var(--green); }
+footer { text-align:center; color:var(--dim); font-size:12px; padding:24px; }
+.batch-actions { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; }
+.batch-actions .run { margin-top:0; flex:1; min-width:150px; padding:12px 16px; }
+@media (max-width:600px){ .cc .number { font-size:16px; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💳 SUPER <span>CC</span></h1>
+  <div class="note">Generador & extrapolador de BINs · Tarjetas sintéticas Luhn-válidas para testing/sandbox/educación — no corresponden a cuentas reales.</div>
+</header>
+
+<main>
+  <div class="tabs">
+    <button class="tab active" data-tab="gen">🎲 Generar</button>
+    <button class="tab" data-tab="ext">🔀 Extrapolar</button>
+    <button class="tab" data-tab="val">✅ Validar</button>
+    <button class="tab" data-tab="bins">🏦 BINs</button>
+    <button class="tab" data-tab="binex">🔎 BIN Extrapolador</button>
+  </div>
+
+  <!-- ── GENERAR ─────────────────────────────────────────────── -->
+  <section class="panel active" id="panel-gen">
+    <div class="form-grid">
+      <div class="field">
+        <label>Marca</label>
+        <select id="gen-issuer">
+          <option value="">🎲 Aleatoria</option>
+          <option value="visa">Visa</option>
+          <option value="mastercard">Mastercard</option>
+          <option value="amex">American Express</option>
+          <option value="discover">Discover</option>
+          <option value="jcb">JCB</option>
+          <option value="diners">Diners Club</option>
+          <option value="unionpay">UnionPay</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Banco</label>
+        <select id="gen-bank"><option value="">🎲 Aleatorio</option></select>
+      </div>
+      <div class="field">
+        <label>BIN (6 dígitos)</label>
+        <input id="gen-bin" placeholder="414720" maxlength="6" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Tipo</label>
+        <select id="gen-type">
+          <option value="">Cualquiera</option>
+          <option value="credit">Crédito</option>
+          <option value="debit">Débito</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Cantidad</label>
+        <input id="gen-count" type="number" value="10" min="1" max="500">
+      </div>
+    </div>
+    <button class="run" id="gen-run">🎲 Generar tarjetas</button>
+    <div class="result-bar" id="gen-msg"></div>
+    <div class="card-grid" id="gen-cards"></div>
+    <div class="batch-actions" id="gen-actions" style="display:none;">
+      <button class="run" id="gen-validate-btn" style="background:linear-gradient(135deg,var(--green),#2bb866);">✅ Validar lote</button>
+      <button class="run" id="gen-txt-btn" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar TXT</button>
+      <button class="run" id="gen-csv-btn" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar CSV</button>
+    </div>
+
+    <div style="margin-top:26px;border-top:1px solid var(--border);padding-top:18px;">
+      <h3 style="margin-bottom:12px;font-size:16px;">⚡ Lote grande (hasta 5,000,000)</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Cantidad (sin límite)</label>
+          <input id="gen-big-count" type="number" value="100000" min="1" max="5000000">
+        </div>
+        <div class="field">
+          <label>Usa los filtros de arriba (marca/banco/BIN/tipo)</label>
+          <input id="gen-big-note" value="Se generan en el servidor y se descargan" disabled style="opacity:.7;">
+        </div>
+      </div>
+      <button class="run" id="gen-big-run" data-kind="gen" data-run="gen-big-run" data-msg="gen-big-msg" data-actions="gen-big-actions" style="background:linear-gradient(135deg,#c26bff,#8f4bff);">⚡ Generar lote grande</button>
+      <div class="result-bar" id="gen-big-msg"></div>
+      <div class="batch-actions" id="gen-big-actions" style="display:none;">
+        <button class="run" id="gen-big-txt" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar TXT</button>
+        <button class="run" id="gen-big-csv" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── EXTRAPOLAR ──────────────────────────────────────────── -->
+  <section class="panel" id="panel-ext">
+    <div class="form-grid">
+      <div class="field" style="grid-column: span 2;">
+        <label>Semilla (BIN o tarjeta completa)</label>
+        <input id="ext-seed" placeholder="4147201234567890  o  414720" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Modo</label>
+        <select id="ext-mode">
+          <option value="seq">🔁 Secuencial (…0000 → …0001 → …0002)</option>
+          <option value="random">🎲 Aleatorio en el bloque</option>
+          <option value="range">📐 Rango de cuenta</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Cantidad</label>
+        <input id="ext-count" type="number" value="20" min="1" max="1000">
+      </div>
+      <div class="field" id="ext-from-wrap" style="display:none;">
+        <label>Cuenta desde</label>
+        <input id="ext-from" type="number" value="1" min="0">
+      </div>
+      <div class="field" id="ext-to-wrap" style="display:none;">
+        <label>Cuenta hasta</label>
+        <input id="ext-to" type="number" value="100" min="0">
+      </div>
+      <div class="field" id="ext-step-wrap">
+        <label>Incremento (seq)</label>
+        <input id="ext-step" type="number" value="1" min="1">
+      </div>
+    </div>
+    <button class="run" id="ext-run">🔀 Extrapolar bloque</button>
+    <div class="result-bar" id="ext-msg"></div>
+    <div class="table-wrap" id="ext-stats" style="display:none;margin-top:16px;"></div>
+    <div class="card-grid" id="ext-cards"></div>
+    <div class="batch-actions" id="ext-actions" style="display:none;">
+      <button class="run" id="ext-validate-btn" style="background:linear-gradient(135deg,var(--green),#2bb866);">✅ Validar lote</button>
+      <button class="run" id="ext-txt-btn" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar TXT</button>
+      <button class="run" id="ext-csv-btn" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar CSV</button>
+    </div>
+
+    <div style="margin-top:26px;border-top:1px solid var(--border);padding-top:18px;">
+      <h3 style="margin-bottom:12px;font-size:16px;">⚡ Lote grande (hasta 5,000,000)</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label>Cantidad (sin límite)</label>
+          <input id="ext-big-count" type="number" value="100000" min="1" max="5000000">
+        </div>
+        <div class="field">
+          <label>Semilla</label>
+          <input id="ext-big-seed" placeholder="414720" inputmode="numeric">
+        </div>
+        <div class="field">
+          <label>Modo</label>
+          <select id="ext-big-mode">
+            <option value="seq">Secuencial</option>
+            <option value="random">Aleatorio</option>
+          </select>
+        </div>
+      </div>
+      <button class="run" id="ext-big-run" data-kind="ext" data-run="ext-big-run" data-msg="ext-big-msg" data-actions="ext-big-actions" style="background:linear-gradient(135deg,#c26bff,#8f4bff);">⚡ Extrapolar lote grande</button>
+      <div class="result-bar" id="ext-big-msg"></div>
+      <div class="batch-actions" id="ext-big-actions" style="display:none;">
+        <button class="run" id="ext-big-txt" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar TXT</button>
+        <button class="run" id="ext-big-csv" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── VALIDAR ─────────────────────────────────────────────── -->
+  <section class="panel" id="panel-val">
+    <div class="form-grid">
+      <div class="field" style="grid-column: span 2;">
+        <label>Número de tarjeta (validación única)</label>
+        <input id="val-num" placeholder="4147201234567890" inputmode="numeric">
+      </div>
+    </div>
+    <button class="run" id="val-run">✅ Validar Luhn</button>
+    <div class="result-bar" id="val-msg"></div>
+    <div class="table-wrap" id="val-table" style="display:none;"></div>
+
+    <div class="result-bar ok" id="val-batch-note" style="margin-top:24px;">🧪 <b>Validación por lotes</b> — pega varios números (uno por línea o separados por comas) y valida todos a la vez. También puedes enviar aquí lo que generes/extrapoles con el botón <b>✅ Validar lote</b>.</div>
+    <div class="field" style="margin-top:12px;">
+      <label>Números a validar (lote)</label>
+      <textarea id="val-batch" rows="5" placeholder="4147201234567890&#10;5555555555554444&#10;4242424242424242" style="width:100%;padding:12px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);color:var(--text);font-size:13px;font-family:Consolas,monospace;resize:vertical;"></textarea>
+    </div>
+    <button class="run" id="val-batch-run">🧪 Validar lote</button>
+    <div class="result-bar" id="val-batch-msg"></div>
+    <div class="table-wrap" id="val-batch-table" style="display:none;"></div>
+
+    <div class="result-bar ok" id="val-ref-note" style="margin-top:24px;">📚 <b>Ejemplos de referencia (Wikipedia / estándares)</b> — números citados en artículos públicos para verificar el algoritmo:</div>
+    <div class="table-wrap" id="val-ref-table" style="display:none;"></div>
+  </section>
+
+  <!-- ── BINs ───────────────────────────────────────────────── -->
+  <section class="panel" id="panel-bins">
+    <div class="result-bar ok" id="bins-note">🇺🇸 Catálogo de BINs de EE. UU. (referencia pública binlist.io) — elige uno sabiendo qué es, o pulsa <b>🔀 Usar</b> para extrapolar su bloque.</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>Marca</label>
+        <select id="bins-issuer">
+          <option value="">Todas</option>
+          <option value="visa">Visa</option>
+          <option value="mastercard">Mastercard</option>
+          <option value="amex">American Express</option>
+          <option value="discover">Discover</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Tipo</label>
+        <select id="bins-type">
+          <option value="">Cualquiera</option>
+          <option value="credit">Crédito</option>
+          <option value="debit">Débito</option>
+          <option value="prepaid">Prepago</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Longitud BIN</label>
+        <select id="bins-length">
+          <option value="">Todas</option>
+          <option value="6">6 dígitos</option>
+          <option value="8">8 dígitos</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Buscar BIN / banco / nivel</label>
+        <input id="bins-search" placeholder="414720, chase, platinum…">
+      </div>
+      <div class="field">
+        <label>Mostrar</label>
+        <select id="bins-limit">
+          <option value="0">Todos</option>
+          <option value="100">100</option>
+          <option value="250">250</option>
+          <option value="500">500</option>
+          <option value="1000">1000</option>
+        </select>
+      </div>
+    </div>
+    <button class="run" id="bins-run">🏦 Ver BINs</button>
+    <div class="result-bar" id="bins-msg"></div>
+    <div class="table-wrap" id="bins-table" style="display:none;"></div>
+  </section>
+
+  <!-- ── BIN EXTRAPOLADOR ───────────────────────────────────── -->
+  <section class="panel" id="panel-binex">
+    <div class="result-bar ok" id="binex-note">🔎 <b>Extrapolador de BINs</b> — da un BIN semilla y varía sus últimos dígitos: comprueba cuáles de esas variantes son <b>BINs reales</b> (catálogo local verificado + binlist.net en vivo). Ejemplo: <code>400127</code> variando 1 dígito → <code>400120…400129</code>.</div>
+    <div class="form-grid">
+      <div class="field">
+        <label>BIN semilla (6 u 8 dígitos)</label>
+        <input id="binex-base" placeholder="400127  o  43311301" maxlength="8" inputmode="numeric">
+      </div>
+      <div class="field">
+        <label>Dígitos a variar</label>
+        <select id="binex-digits">
+          <option value="2">2 (100 variantes)</option>
+          <option value="1">1 (10 variantes)</option>
+          <option value="3">3 (1,000 variantes)</option>
+          <option value="4">4 (10,000 variantes)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Consultas en vivo</label>
+        <select id="binex-live">
+          <option value="1">🌐 Local + binlist.net</option>
+          <option value="0">🗂 Solo catálogo local</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Mostrar</label>
+        <select id="binex-show">
+          <option value="found">Solo encontrados</option>
+          <option value="all">Todos</option>
+        </select>
+      </div>
+    </div>
+    <button class="run" id="binex-run">🔎 Extrapolar BINs</button>
+    <div class="result-bar" id="binex-msg"></div>
+    <div class="table-wrap" id="binex-table" style="display:none;"></div>
+    <div class="batch-actions" id="binex-actions" style="display:none;">
+      <button class="run" id="binex-txt" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar TXT</button>
+      <button class="run" id="binex-csv" style="background:linear-gradient(135deg,#4f6bff,#6c8cff);">⬇ Descargar CSV</button>
+    </div>
+  </section>
+</main>
+
+<footer>SUPER CC · Números sintéticos para testing y educación · Luhn (ISO/IEC 7812)</footer>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+};
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, m => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[m]);
+}
+
+function showMsg(id, type, text) {
+  const bar = $(id);
+  bar.className = "result-bar " + type;
+  bar.textContent = text;
+}
+
+async function api(path, body) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)
+  });
+  const data = await r.json();
+  if (!data.success) throw new Error(data.error || "Error de API");
+  return data;
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (_) {}
+    ta.remove();
+    return true;
+  }
+}
+
+// ── Descargas TXT/CSV y validación de lote ──────────────────
+let lastGenCards = [];
+let lastExtCards = [];
+
+function downloadText(filename, content, mime) {
+  const blob = new Blob([content], {type: mime || "text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function cardsToTxt(cards) {
+  const fecha = new Date().toISOString().slice(0, 19).replace("T", " ");
+  const lines = cards.map(c => c.cc);
+  return "SUPER CC — lote " + fecha + " (" + cards.length + " tarjetas)\n" +
+         "# Solo datos sintéticos de prueba (Luhn-válidos).\n\n" +
+         lines.join("\n") + "\n";
+}
+
+function cardsToCsv(cards) {
+  const head = ["fecha", "cc", "cc_formateado", "bin", "marca", "banco",
+                "pais", "tipo", "nivel", "luhn", "cvv", "expira"];
+  const escCsv = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const rows = cards.map(c => [
+    new Date().toISOString().slice(0, 19).replace("T", " "),
+    c.cc, c.cc_formatted, c.bin, c.issuer_name || c.issuer || "",
+    c.bank_name || "", c.country_name || "", c.card_type || "",
+    c.level || "", c.luhn_valid ? "OK" : "NO", c.cvv || "", c.expiry || ""
+  ].map(escCsv).join(","));
+  return "\ufeff" + head.join(",") + "\n" + rows.join("\n") + "\n"; // BOM UTF-8 para Excel
+}
+
+function showBatchActions(id, cards) {
+  $(id).style.display = cards && cards.length ? "flex" : "none";
+}
+
+function sendToValidator(cards) {
+  // Envía los números al validador de lotes
+  const nums = (cards || []).map(c => c.cc).join("\n");
+  $("val-batch").value = nums;
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+  document.querySelector('.tab[data-tab="val"]').classList.add("active");
+  $("panel-val").classList.add("active");
+  validateBatch();
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+function renderCards(container, cards) {
+  container.innerHTML = "";
+  if (!cards || !cards.length) {
+    container.appendChild(el("div", "empty", "Sin resultados"));
+    return;
+  }
+  cards.forEach(card => {
+    const div = el("div", "cc");
+    const luhn = el("span", "luhn", card.luhn_valid ? "✓ LUHN" : "✗");
+    div.appendChild(luhn);
+    const brand = el("div", "brand");
+    brand.appendChild(el("b", "", card.issuer_name || card.issuer || ""));
+    const badge = el("span", "badge " + (card.card_type === "debit" ? "debit" : "credit"),
+                     card.card_type === "debit" ? "DÉBITO" : "CRÉDITO");
+    brand.appendChild(badge);
+    div.appendChild(brand);
+    div.appendChild(el("div", "chip"));
+    div.appendChild(el("div", "number", card.cc_formatted || card.cc));
+    const meta = el("div", "meta");
+    const left = el("div");
+    left.appendChild(el("b", "", card.bank_name || "Banco genérico"));
+    left.appendChild(document.createTextNode("BIN " + (card.bin || "") + (card.country_name ? " · " + card.country_name : "")));
+    const right = el("div", "", "");
+    right.style.textAlign = "right";
+    right.appendChild(el("b", "", card.expiry || ""));
+    right.appendChild(document.createTextNode("CVV " + (card.cvv || "")));
+    meta.appendChild(left); meta.appendChild(right);
+    div.appendChild(meta);
+    const actions = el("div", "actions");
+    const btnCopy = el("button", "copy", "📋 Copiar número");
+    btnCopy.onclick = async () => { await copyText(card.cc); btnCopy.textContent = "✅ Copiado"; setTimeout(() => btnCopy.textContent = "📋 Copiar número", 1200); };
+    const btnDetail = el("button", "copy", "▸ Detalle");
+    btnDetail.onclick = () => {
+      const d = div.querySelector(".detail");
+      d.classList.toggle("open");
+      btnDetail.textContent = d.classList.contains("open") ? "▾ Ocultar" : "▸ Detalle";
+    };
+    actions.appendChild(btnCopy); actions.appendChild(btnDetail);
+    div.appendChild(actions);
+    const detail = el("div", "detail");
+    detail.innerHTML =
+      "<b>BIN:</b> " + esc(card.bin) + "<br>" +
+      "<b>Marca:</b> " + esc(card.issuer_name || "") + "<br>" +
+      "<b>Banco:</b> " + esc(card.bank_name || "—") + "<br>" +
+      "<b>País:</b> " + esc(card.country_name || "—") + "<br>" +
+      "<b>Tipo:</b> " + esc(card.card_type || "—") + (card.level ? " · <b>Nivel:</b> " + esc(card.level) + "<br>" : "<br>") +
+      "<b>Longitud:</b> " + esc(card.length) + "<br>" +
+      "<b>Luhn:</b> " + (card.luhn_valid ? "✓ válido" : "✗ inválido") + "<br>" +
+      "<b>Expira:</b> " + esc(card.expiry || "—") + " · <b>CVV:</b> " + esc(card.cvv || "—");
+    div.appendChild(detail);
+    container.appendChild(div);
+  });
+}
+
+// ── Pestañas ────────────────────────────────────────────────
+document.querySelectorAll(".tab").forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    $("panel-" + t.dataset.tab).classList.add("active");
+    // La lista de BINs carga sola al abrir la pestaña
+    if (t.dataset.tab === "bins") loadBins();
+  };
+});
+
+function loadBins() {
+  const btn = $("bins-run");
+  if (!btn) return;
+  btn.disabled = true;
+  const table = $("bins-table");
+  table.style.display = "none"; table.innerHTML = "";    api("/api/bins", {
+    issuer: $("bins-issuer").value,
+    type: $("bins-type").value,
+    length: $("bins-length").value,
+    q: $("bins-search").value
+  }).then(data => {
+    const limit = parseInt($("bins-limit").value) || 0;
+    const total = data.bins ? data.bins.length : 0;
+    const bins = limit > 0 ? (data.bins || []).slice(0, limit) : (data.bins || []);
+    table.style.display = "";
+    const h = el("table");
+    h.innerHTML = "<tr><th>BIN</th><th>Long.</th><th>Marca</th><th>Banco</th><th>Tipo</th><th>Nivel</th><th></th></tr>";
+    if (!bins.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td colspan='7' class='empty'>Sin resultados</td>";
+      h.appendChild(tr);
+    }
+    bins.forEach(b => {
+      const tr = document.createElement("tr");
+      const badge = "<span class='badge " + (b.type === "debit" ? "debit" : "credit") + "'>" + esc(b.type || "—") + "</span>";
+      const lng = b.length === 8
+        ? "<span class='badge' style='background:rgba(194,107,255,.15);color:#c26bff'>8</span>"
+        : "<span class='badge' style='background:rgba(108,140,255,.15);color:var(--accent)'>6</span>";
+      tr.innerHTML =
+        "<td><b>" + esc(b.bin) + "</b></td>" +
+        "<td>" + lng + "</td>" +
+        "<td>" + esc(b.issuer_name) + "</td>" +
+        "<td>" + esc(b.bank_name) + "</td>" +
+        "<td>" + badge + "</td>" +
+        "<td>" + esc(b.level || "—") + "</td>";
+      const td = document.createElement("td");
+      const btnUse = el("button", "copy", "🔀 Usar");
+      btnUse.style.padding = "4px 12px";
+      btnUse.onclick = () => useBin(b.bin);
+      td.appendChild(btnUse);
+      tr.appendChild(td);
+      h.appendChild(tr);
+    });
+    table.appendChild(h);
+    showMsg("bins-msg", "ok", "✓ " + bins.length + " BINs mostrados" +
+            (total > bins.length ? " (de " + total + " totales)" : "") +
+            " · EE. UU. · referencia pública");
+  }).catch(e => {
+    showMsg("bins-msg", "err", "✗ " + e.message);
+  }).finally(() => { btn.disabled = false; });
+}
+
+// ── Cargar bancos al elegir marca (generar) ─────────────────
+async function loadBanks() {
+  const issuer = $("gen-issuer").value;
+  const sel = $("gen-bank");
+  sel.innerHTML = '<option value="">🎲 Aleatorio</option>';
+  try {
+    const data = await api("/api/banks", {issuer});
+    (data.banks || []).forEach(b => {
+      const o = document.createElement("option");
+      o.value = b.code;
+      o.textContent = b.name;
+      sel.appendChild(o);
+    });
+  } catch (_) {}
+}
+$("gen-issuer").onchange = loadBanks;
+$("gen-bin").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
+
+// ── GENERAR ─────────────────────────────────────────────────
+$("gen-run").onclick = async () => {
+  const btn = $("gen-run");
+  btn.disabled = true; showMsg("gen-msg", "", "");
+  try {
+    const data = await api("/api/generate", {
+      count: parseInt($("gen-count").value) || 10,
+      issuer: $("gen-issuer").value,
+      bank: $("gen-bank").value,
+      bin: $("gen-bin").value,
+      type: $("gen-type").value
+    });
+    renderCards($("gen-cards"), data.cards);
+    lastGenCards = data.cards || [];
+    showBatchActions("gen-actions", lastGenCards);
+    showMsg("gen-msg", "ok", "✓ " + data.cards.length + " tarjetas Luhn-válidas generadas");
+  } catch (e) {
+    showMsg("gen-msg", "err", "✗ " + e.message);
+  }
+  btn.disabled = false;
+};
+
+$("gen-validate-btn").onclick = () => sendToValidator(lastGenCards);
+$("gen-txt-btn").onclick = () => downloadText("supercc_generadas_" + Date.now() + ".txt", cardsToTxt(lastGenCards));
+$("gen-csv-btn").onclick = () => downloadText("supercc_generadas_" + Date.now() + ".csv", cardsToCsv(lastGenCards), "text/csv;charset=utf-8");
+
+// ── EXTRAPOLAR ──────────────────────────────────────────────
+$("ext-mode").onchange = () => {
+  const m = $("ext-mode").value;
+  $("ext-from-wrap").style.display = m === "range" ? "" : "none";
+  $("ext-to-wrap").style.display = m === "range" ? "" : "none";
+  $("ext-step-wrap").style.display = m === "seq" ? "" : "none";
+  $("ext-count").parentElement.style.display = m === "range" ? "none" : "";
+};
+$("ext-seed").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
+
+async function loadBlockStats() {
+  const seed = $("ext-seed").value;
+  const box = $("ext-stats");
+  if (seed.length < 6) { box.style.display = "none"; return; }
+  try {
+    const data = await api("/api/stats", {bin: seed.slice(0, 6)});
+    const s = data.stats;
+    box.style.display = "";
+    const h = el("table");
+    h.innerHTML =
+      "<tr><th colspan='2' style='background:var(--panel2);color:var(--text);text-transform:none;font-size:14px'>📐 Matemáticas del bloque " + esc(s.bin) + "</th></tr>" +
+      "<tr><td>Banco / Marca</td><td>" + esc(s.bank_name) + " · " + esc(s.issuer_name) + "</td></tr>" +
+      "<tr><td>Longitud / dígitos de cuenta</td><td>" + s.length + " dígitos · " + s.account_len + " dígitos de cuenta</td></tr>" +
+      "<tr><td>Combinaciones posibles de cuenta</td><td><b>" + s.total_accounts_str + "</b></td></tr>" +
+      "<tr><td>Números Luhn-válidos del bloque</td><td><b>" + s.luhn_valid_count_str + "</b></td></tr>" +
+      "<tr><td>% de números aleatorios del bloque que pasan Luhn</td><td>" + s.random_luhn_rate_str + " (1 de cada 10, exacto)</td></tr>" +
+      "<tr><td>Probabilidad de coincidir con cuenta real</td><td>" + s.collision_probability + "</td></tr>" +
+      "<tr><td colspan='2' style='color:var(--dim);font-size:12px;line-height:1.6'>" + esc(s.collision_note) + "</td></tr>";
+    box.innerHTML = "";
+    box.appendChild(h);
+  } catch (e) {
+    box.style.display = "none";
+  }
+}
+$("ext-seed").addEventListener("input", loadBlockStats);
+$("ext-seed").addEventListener("change", loadBlockStats);
+$("ext-run").onclick = async () => {
+  const btn = $("ext-run");
+  btn.disabled = true; showMsg("ext-msg", "", "");
+  try {
+    const body = {
+      seed: $("ext-seed").value,
+      mode: $("ext-mode").value,
+      count: parseInt($("ext-count").value) || 20,
+      step: parseInt($("ext-step").value) || 1
+    };
+    if (body.mode === "range") {
+      body.from = parseInt($("ext-from").value) || 0;
+      body.to = parseInt($("ext-to").value) || 0;
+    }
+    const data = await api("/api/extrapolate", body);
+    renderCards($("ext-cards"), data.cards);
+    lastExtCards = data.cards || [];
+    showBatchActions("ext-actions", lastExtCards);
+    showMsg("ext-msg", "ok", "✓ " + data.cards.length + " tarjetas del bloque " + data.seed_info.bin +
+            " (modo " + data.mode + ")");
+  } catch (e) {
+    showMsg("ext-msg", "err", "✗ " + e.message);
+  }
+  btn.disabled = false;
+};
+
+$("ext-validate-btn").onclick = () => sendToValidator(lastExtCards);
+$("ext-txt-btn").onclick = () => downloadText("supercc_extrapoladas_" + Date.now() + ".txt", cardsToTxt(lastExtCards));
+$("ext-csv-btn").onclick = () => downloadText("supercc_extrapoladas_" + Date.now() + ".csv", cardsToCsv(lastExtCards), "text/csv;charset=utf-8");
+
+// ── VALIDAR (única + lote) ─────────────────────────────────
+$("val-num").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
+
+async function validateBatch() {
+  const btn = $("val-batch-run");
+  btn.disabled = true; showMsg("val-batch-msg", "", "");
+  const table = $("val-batch-table");
+  table.style.display = "none"; table.innerHTML = "";
+  const raw = $("val-batch").value;
+  const nums = raw.split(/[\s,;]+/).filter(Boolean);
+  if (!nums.length) {
+    showMsg("val-batch-msg", "warn", "⚠️ Pega números para validar.");
+    btn.disabled = false;
+    return;
+  }
+  try {
+    const data = await api("/api/validate", {numbers: nums});
+    const results = data.results || [];
+    table.style.display = "";
+    const h = el("table");
+    h.innerHTML = "<tr><th>#</th><th>Número</th><th>Luhn</th><th>Marca</th><th>Long.</th><th>Veredicto</th><th>Banco</th></tr>";
+    results.forEach((r, i) => {
+      const tr = document.createElement("tr");
+      const rules = r.rules || {};
+      const luhn = rules.luhn ? "<span class='valid-ok'>✓</span>" : "<span class='valid-bad'>✗</span>";
+      const long = rules.length_ok ? "<span class='valid-ok'>✓</span>" : "<span class='valid-bad'>✗</span>";
+      const verd = r.verdict === "válido" ? "<span class='valid-ok'>válido</span>" :
+                  r.verdict === "sospechoso" ? "<span style='color:var(--yellow)'>sospechoso</span>" :
+                  r.verdict === "test-card conocida" ? "<span style='color:var(--yellow)'>test-card</span>" :
+                  "<span class='valid-bad'>inválido</span>";
+      const nota = rules.known_test ? "<br><span style='color:var(--dim);font-size:11px'>" + esc(rules.known_test) + "</span>" :
+                   rules.suspicious ? "<br><span style='color:var(--dim);font-size:11px'>⚠ " + esc(rules.suspicious) + "</span>" : "";
+      tr.innerHTML =
+        "<td>" + (i + 1) + "</td>" +
+        "<td><b>" + esc(r.card_number) + "</b> " + nota + "</td>" +
+        "<td>" + luhn + "</td>" +
+        "<td>" + esc(r.issuer_name || "—") + "</td>" +
+        "<td>" + long + (rules.length_note ? "<br><span style='color:var(--dim);font-size:11px'>" + esc(rules.length_note) + "</span>" : "") + "</td>" +
+        "<td>" + verd + " <span style='color:var(--dim)'>(" + r.score + ")" + "</span></td>" +
+        "<td>" + esc(r.bank_name || "—") + "</td>";
+      h.appendChild(tr);
+    });
+    table.appendChild(h);
+    // Estadísticas del lote
+    const marca = Object.entries(data.by_brand || {})
+      .map(([m, c]) => esc(m) + ": " + c).join(" · ");
+    showMsg("val-batch-msg", data.valid_count === data.count ? "ok" : (data.valid_count ? "warn" : "err"),
+      "🧪 " + data.valid_count + " de " + data.count + " válidos (" + data.valid_rate + "%) · " +
+      "puntuación media " + data.score_avg + "/100 · " +
+      (data.suspicious_count ? data.suspicious_count + " sospechosos · " : "") +
+      (data.test_cards_count ? data.test_cards_count + " test-card · " : "") +
+      (marca ? "Por marca: " + marca : ""));
+  } catch (e) {
+    showMsg("val-batch-msg", "err", "✗ " + e.message);
+  }
+  btn.disabled = false;
+}
+
+$("val-batch-run").onclick = validateBatch;
+
+// ── Ejemplos de referencia (Wikipedia / estándares) ──────────
+async function loadReference() {
+  const table = $("val-ref-table");
+  try {
+    const data = await api("/api/reference", {});
+    const ex = data.examples || [];
+    table.style.display = "";
+    const h = el("table");
+    h.innerHTML = "<tr><th>Número</th><th>Descripción</th><th>Luhn</th></tr>";
+    ex.forEach(e => {
+      const tr = document.createElement("tr");
+      tr.innerHTML =
+        "<td><b>" + esc(e.card_number) + "</b></td>" +
+        "<td>" + esc(e.description) + "</td>" +
+        "<td class='" + (e.valid ? "valid-ok" : "valid-bad") + "'>" + (e.valid ? "✓ VÁLIDO" : "✗ INVÁLIDO") + "</td>";
+      h.appendChild(tr);
+    });
+    table.innerHTML = "";
+    table.appendChild(h);
+  } catch (e) { table.style.display = "none"; }
+}
+document.querySelector('.tab[data-tab="val"]').onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+  document.querySelector('.tab[data-tab="val"]').classList.add("active");
+  $("panel-val").classList.add("active");
+  loadReference();
+};
+
+// ── Lote grande (servidor, millones) ─────────────────────────
+let bigResult = null;
+
+async function runBigBatch() {
+  const btn = $(this.dataset.run);
+  const msgId = this.dataset.msg;
+  const actionsId = this.dataset.actions;
+  btn.disabled = true;
+  showMsg(msgId, "", "");
+  $(actionsId).style.display = "none";
+  try {
+    const isGen = this.dataset.kind === "gen";
+    const body = {
+      kind: isGen ? "generate" : "extrapolate",
+      count: parseInt((isGen ? $("gen-big-count") : $("ext-big-count")).value) || 1000
+    };
+    if (isGen) {
+      body.issuer = $("gen-issuer").value;
+      body.bank = $("gen-bank").value;
+      body.bin = $("gen-bin").value;
+      body.type = $("gen-type").value;
+    } else {
+      body.seed = $("ext-big-seed").value;
+      body.mode = $("ext-big-mode").value;
+    }
+    showMsg(msgId, "warn", "⚙️ Generando " + Number(body.count).toLocaleString() + " números… esto puede tardar unos segundos.");
+    const data = await api("/api/batch", body);
+    bigResult = data;
+    showMsg(msgId, "ok", "✓ " + Number(data.count).toLocaleString() + " tarjetas generadas en el servidor · " +
+            (data.preview_count ? "muestra " + data.preview_count + " abajo" : "") +
+            " · carpeta: " + data.carpeta);
+    $(actionsId).style.display = "flex";
+    // Mostrar preview
+    const grid = document.createElement("div");
+    grid.className = "card-grid";
+    (data.preview || []).forEach(c => {
+      const d = document.createElement("div");
+      d.className = "cc";
+      d.innerHTML = "<div class='brand'><b>" + esc(c.issuer_name || "") + "</b><span class='badge credit'>" + esc(c.card_type || "credit") + "</span></div>" +
+        "<div class='chip'></div><div class='number'>" + esc(c.cc_formatted || c.cc) + "</div>" +
+        "<div class='meta'><div><b>" + esc(c.bank_name || "") + "</b>" + (c.country_name ? "<br><span style='color:var(--dim)'>" + esc(c.country_name) + "</span>" : "") + "</div>" +
+        "<div style='text-align:right'><b>" + esc(c.expiry || "") + "</b><br><span style='color:var(--dim)'>CVV " + esc(c.cvv || "") + "</span></div></div>";
+      grid.appendChild(d);
+    });
+    const old = document.querySelector("#big-preview");
+    if (old) old.remove();
+    grid.id = "big-preview";
+    grid.style.marginTop = "16px";
+    btn.closest("section").appendChild(grid);
+  } catch (e) {
+    showMsg(msgId, "err", "✗ " + e.message);
+  }
+  btn.disabled = false;
+}
+
+document.querySelectorAll("[data-kind]").forEach(b => b.addEventListener("click", runBigBatch));
+
+function bigDownload(url) {
+  if (!bigResult) return;
+  window.location.href = bigResult[url];
+}
+$("gen-big-txt").onclick = () => bigDownload("txt_url");
+$("gen-big-csv").onclick = () => bigDownload("csv_url");
+$("ext-big-txt").onclick = () => bigDownload("txt_url");
+$("ext-big-csv").onclick = () => bigDownload("csv_url");
+$("val-run").onclick = async () => {
+  const btn = $("val-run");
+  btn.disabled = true; showMsg("val-msg", "", "");
+  const table = $("val-table");
+  table.style.display = "none"; table.innerHTML = "";
+  try {
+    const data = await api("/api/validate", {card_number: $("val-num").value});
+    const ex = data.explanation;
+    const r = data.rules || {};
+    const nota = r.real_bin_note || "";
+    showMsg("val-msg", data.valid ? "ok" : "err",
+            (data.valid ? "✅ LUHN VÁLIDO" : "❌ INVÁLIDO") + " — " + data.formatted +
+            " · veredicto: " + data.verdict + " · score " + data.score + "/100" +
+            (nota ? " · " + nota : ""));
+    table.style.display = "";
+    const h = el("table");
+    h.innerHTML =
+      "<tr><th>Regla</th><th>Resultado</th></tr>" +
+      "<tr><td>Luhn</td><td class='" + (r.luhn ? "valid-ok" : "valid-bad") + "'>" + (r.luhn ? "✓" : "✗") + "</td></tr>" +
+      "<tr><td>Marca detectable</td><td class='" + (r.brand_ok ? "valid-ok" : "valid-bad") + "'>" + (r.brand_ok ? "✓ " + esc(data.issuer_name) : "✗") + "</td></tr>" +
+      "<tr><td>Longitud válida</td><td class='" + (r.length_ok ? "valid-ok" : "valid-bad") + "'>" + (r.length_ok ? "✓" : "✗" + (r.length_note ? " — " + esc(r.length_note) : "")) + "</td></tr>" +
+      "<tr><td>Check digit</td><td class='" + (r.check_digit_ok ? "valid-ok" : "valid-bad") + "'>" + (r.check_digit_ok ? "✓" : "✗ (esperado " + r.check_expected + ", presente " + r.check_present + ")") + "</td></tr>" +
+      "<tr><td>BIN real del catálogo</td><td class='" + (r.real_bin ? "valid-ok" : "") + "'>" + (r.real_bin ? "✓ " + esc(nota) : "— " + esc(nota)) + "</td></tr>" +
+      "<tr><td>Patrón sospechoso</td><td>" + (r.suspicious ? "⚠ " + esc(r.suspicious) : "✓ ninguno") + "</td></tr>" +
+      "<tr><td>Puntuación</td><td><b>" + data.score + "/100</b> · veredicto: " + esc(data.verdict) + "</td></tr>";
+    const trLuhn = document.createElement("tr");
+    trLuhn.innerHTML = "<td colspan='2' style='padding-top:14px;border-top:1px solid var(--border)'><b>Desglose Luhn (educativo)</b></td>";
+    h.appendChild(trLuhn);
+    ex.steps.forEach(s => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td>Pos " + s.position + " · dígito " + s.digit + "</td><td>" + esc(s.action) + " → " + s.adjusted + "</td>";
+      h.appendChild(tr);
+    });
+    const trSum = document.createElement("tr");
+    trSum.innerHTML = "<td><b>Suma</b></td><td>" + ex.sum + " (mod 10 = " + ex.sum_mod_10 + ")</td>";
+    h.appendChild(trSum);
+    const trCheck = document.createElement("tr");
+    trCheck.innerHTML = "<td><b>Check esperado / presente</b></td><td>" +
+      ex.expected_check_digit + " / " + ex.check_digit + "</td>";
+    h.appendChild(trCheck);
+    table.appendChild(h);
+  } catch (e) {
+    showMsg("val-msg", "err", "✗ " + e.message);
+  }
+  btn.disabled = false;
+};
+
+// ── BINs (catálogo visible, EE. UU.) ────────────────────────
+function useBin(bin) {
+  // Lleva el BIN elegido al extrapolador
+  $("ext-seed").value = bin;
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
+  document.querySelector('.tab[data-tab="ext"]').classList.add("active");
+  $("panel-ext").classList.add("active");
+  showMsg("ext-msg", "ok", "BIN " + bin + " cargado — pulsa 🔀 Extrapolar bloque");
+  window.scrollTo({top: 0, behavior: "smooth"});
+}
+
+$("bins-run").onclick = () => loadBins();
+
+// ── BIN EXTRAPOLADOR ────────────────────────────────────────
+let binexResult = null;
+$("binex-base").oninput = e => { e.target.value = e.target.value.replace(/\D/g, ""); };
+
+function updateDigitsOptions() {
+  const len = $("binex-base").value.replace(/\D/g, "").length;
+  const sel = $("binex-digits");
+  const is8 = len >= 8;
+  sel.innerHTML = is8
+    ? '<option value="2">Últimas 2 filas (100 variantes)</option>' +
+      '<option value="4">Últimas 4 filas (10,000 variantes)</option>' +
+      '<option value="1">1 (10 variantes)</option>' +
+      '<option value="3">3 (1,000 variantes)</option>'
+    : '<option value="2">Últimos 2 (100 variantes)</option>' +
+      '<option value="1">1 (10 variantes)</option>' +
+      '<option value="3">3 (1,000 variantes)</option>';
+}
+$("binex-base").addEventListener("input", updateDigitsOptions);
+
+$("binex-run").onclick = async () => {
+  const btn = $("binex-run");
+  btn.disabled = true; showMsg("binex-msg", "", "");
+  const table = $("binex-table");
+  table.style.display = "none"; table.innerHTML = "";
+  $("binex-actions").style.display = "none";
+  try {
+    const data = await api("/api/binextrapolate", {
+      base: $("binex-base").value,
+      digits: parseInt($("binex-digits").value) || 1,
+      live: $("binex-live").value === "1"
+    });
+    binexResult = data;
+    table.style.display = "";
+    const h = el("table");
+    h.innerHTML = "<tr><th>BIN</th><th>Marca</th><th>Tipo</th><th>Banco</th><th>País</th><th>Nivel</th><th>Fuente</th><th></th></tr>";
+    const showAll = $("binex-show").value === "all";
+    const rows = showAll ? data.checked : data.found;
+    if (!rows.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = "<td colspan='8' class='empty'>Sin resultados</td>";
+      h.appendChild(tr);
+    }
+    rows.forEach(r => {
+      const tr = document.createElement("tr");
+      const fuente = r.source === "local" ? "🗂 local" : r.source === "live" ? "🌐 binlist" : r.source === "cache" ? "💾 caché" : "✗";
+      tr.innerHTML =
+        "<td><b>" + esc(r.bin) + "</b>" + (r.found ? " <span class='valid-ok'>✓</span>" : " <span class='valid-bad'>✗</span>") + "</td>" +
+        "<td>" + esc(r.issuer_name || "—") + "</td>" +
+        "<td>" + esc(r.type || "—") + (r.prepaid ? " <span class='badge debit'>prepago</span>" : "") + "</td>" +
+        "<td>" + esc(r.bank_name || "—") + "</td>" +
+        "<td>" + esc(r.country_name || "—") + "</td>" +
+        "<td>" + esc(r.level || "—") + "</td>" +
+        "<td>" + (r.found ? fuente : "—") + "</td>";
+      const td = document.createElement("td");
+      if (r.found) {
+        const btnUse = el("button", "copy", "🔀 Usar");
+        btnUse.style.padding = "4px 12px";
+        btnUse.onclick = () => useBin(r.bin);
+        td.appendChild(btnUse);
+      }
+      tr.appendChild(td);
+      h.appendChild(tr);
+    });
+    table.appendChild(h);
+    showMsg("binex-msg", data.found_count ? "ok" : "warn",
+      "✓ " + data.found_count + " de " + data.total + " variantes son BINs reales" +
+      " · " + data.live_calls + " consultas en vivo" +
+      (data.errors && data.errors.length ? " · ⚠ " + data.errors[0] : ""));
+    if (data.found_count) $("binex-actions").style.display = "flex";
+  } catch (e) {
+    showMsg("binex-msg", "err", "✗ " + e.message);
+  }
+  btn.disabled = false;
+};
+
+$("binex-txt").onclick = () => {
+  if (!binexResult) return;
+  const txt = binexResult.found.map(r => r.bin).join("\n") + "\n";
+  downloadText("supercc_bins_encontrados_" + Date.now() + ".txt", txt);
+};
+$("binex-csv").onclick = () => {
+  if (!binexResult) return;
+  const head = ["bin", "marca", "tipo", "banco", "pais", "nivel", "prepago", "fuente"];
+  const escCsv = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+  const rows = binexResult.found.map(r => [
+    r.bin, r.issuer_name || "", r.type || "", r.bank_name || "",
+    r.country_name || "", r.level || "", r.prepaid ? "SI" : "NO", r.source || ""
+  ].map(escCsv).join(","));
+  downloadText("supercc_bins_encontrados_" + Date.now() + ".csv",
+    "\ufeff" + head.join(",") + "\n" + rows.join("\n") + "\n", "text/csv;charset=utf-8");
+};
+
+loadBanks();
+</script>
+</body>
+</html>
